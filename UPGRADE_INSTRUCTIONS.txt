@@ -1,0 +1,17 @@
+UPGRADE TO REVIVED V9.9
+
+Recommended: extract V9.9 into a new folder and run FIRST_TIME_SETUP.bat.
+
+To reuse an existing SQLite database:
+1. Stop the old server.
+2. Back up the database, uploads, and .env file.
+3. Copy the existing database and .env into the V9.9 folder.
+4. Activate the virtual environment.
+5. Run:
+   python upgrade_v7.py
+   python upgrade_v8.py
+   python upgrade_v9.py
+   python seed_faq.py
+6. Start with RUN_CHATBOT.bat or python run.py.
+
+V9.9 adds Window Cleaning Services and five FAQ records. The upgrade is non-destructive and keeps existing leads, conversations, FAQs, SMTP logs, duplicate reviews, unanswered questions, users, and uploads.

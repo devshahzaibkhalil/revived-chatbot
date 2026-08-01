@@ -1,0 +1,8 @@
+{% extends 'admin/base.html' %}
+{% block title %}Conversations{% endblock %}{% block heading %}Conversations{% endblock %}
+{% block content %}
+<div class="section"><p class="empty-copy">Latest chatbot sessions, including active, completed, and abandoned journeys.</p></div>
+<div class="table-wrap"><table><thead><tr><th>Session</th><th>Current step</th><th>Flow</th><th>Status</th><th>Messages</th><th>Updated</th><th>Lead</th></tr></thead><tbody>
+{% for item in conversations %}<tr><td><code>{{ item.session_id[:12] }}…</code></td><td>{{ item.current_step }}</td><td>{{ item.flow_type or 'Not selected' }}</td><td><span class="badge {{ 'qualified' if item.status == 'completed' else 'new' }}">{{ item.status }}</span></td><td>{{ item.messages|length }}</td><td>{{ item.updated_at.strftime('%Y-%m-%d %H:%M') if item.updated_at else '' }}</td><td>{% if item.lead_id %}<a class="reflink" href="{{ url_for('admin.lead_detail', lead_id=item.lead_id) }}">Open lead</a>{% else %}Not submitted{% endif %}</td></tr>{% else %}<tr><td colspan="7">No conversations yet.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

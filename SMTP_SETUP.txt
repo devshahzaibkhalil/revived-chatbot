@@ -1,0 +1,29 @@
+REVIVED SMTP OWNER EMAIL SETUP
+
+GMAIL
+1. Enable two-step verification on the Google account.
+2. Create a Google App Password.
+3. Put the 16-character App Password in MAIL_PASSWORD.
+
+.env example:
+OWNER_EMAIL=revivedwd@gmail.com
+MAIL_SERVER=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USE_TLS=1
+MAIL_USE_SSL=0
+MAIL_USERNAME=your-email@gmail.com
+MAIL_PASSWORD=your-google-app-password
+MAIL_DEFAULT_SENDER=your-email@gmail.com
+PUBLIC_BASE_URL=http://127.0.0.1:5000
+
+Restart Flask after saving .env.
+Open /admin/email-notifications and click Send SMTP Test.
+
+OUTLOOK / MICROSOFT 365
+MAIL_SERVER=smtp.office365.com
+MAIL_PORT=587
+MAIL_USE_TLS=1
+MAIL_USE_SSL=0
+
+For production, use the Render URL for PUBLIC_BASE_URL.
+Never commit the real .env file or share the SMTP password.

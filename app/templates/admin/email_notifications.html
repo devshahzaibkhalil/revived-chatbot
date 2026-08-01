@@ -1,0 +1,28 @@
+{% extends "admin/base.html" %}
+{% block title %}Email Notifications{% endblock %}
+{% block heading %}Email Notifications{% endblock %}
+{% block content %}
+<div class="settings-intro"><div><span class="settings-kicker">OWNER NOTIFICATIONS</span><h2>SMTP Delivery Centre</h2><p>New service requests and unanswered chatbot questions are emailed directly to the owner. Passwords remain in the server environment and are never displayed here.</p></div><div class="current-account"><small>Delivery status</small><strong>{{ 'Connected' if smtp.configured else 'Not configured' }}</strong></div></div>
+
+<div class="cards">
+  <div class="card"><div class="num">{{ counts.sent }}</div><div class="label">Sent Emails</div></div>
+  <div class="card"><div class="num">{{ counts.failed }}</div><div class="label">Failed Emails</div></div>
+  <div class="card"><div class="num">{{ counts.pending }}</div><div class="label">Pending Emails</div></div>
+  <div class="card"><div class="num compact">{{ smtp.owner_email }}</div><div class="label">Owner Recipient</div></div>
+</div>
+
+<div class="settings-grid">
+  <section class="settings-card"><div class="settings-card-head"><span>1</span><div><strong>SMTP Configuration</strong><small>Read from the project <code>.env</code> file.</small></div></div>
+    <div class="detail-grid"><div class="detail-row"><strong>Server</strong><span>{{ smtp.server }}</span></div><div class="detail-row"><strong>Port</strong><span>{{ smtp.port }}</span></div><div class="detail-row"><strong>Security</strong><span>{{ 'SSL' if smtp.ssl else ('STARTTLS' if smtp.tls else 'None') }}</span></div><div class="detail-row"><strong>Sender</strong><span>{{ smtp.sender }}</span></div></div>
+    {% if not smtp.configured %}<div class="admin-alert warning compact-alert"><span>Add <code>MAIL_SERVER</code>, <code>MAIL_USERNAME</code>, <code>MAIL_PASSWORD</code>, <code>MAIL_DEFAULT_SENDER</code>, and <code>OWNER_EMAIL</code> to <code>.env</code>, then restart Flask.</span></div>{% endif %}
+  </section>
+  <section class="settings-card"><div class="settings-card-head"><span>2</span><div><strong>Send Test Email</strong><small>Verify delivery before publishing the chatbot.</small></div></div>
+    <form method="post" action="{{ url_for('admin.test_email_notification') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Test recipient<input type="email" name="recipient" value="{{ smtp.owner_email if smtp.owner_email != 'Not configured' else '' }}" required></label><button class="settings-primary" type="submit">Send SMTP Test</button></form>
+  </section>
+</div>
+
+<section class="section"><div class="panel-heading"><div><span class="eyebrow">Delivery history</span><h2>Recent Email Log</h2></div><div class="actions-cell"><a class="button ghost" href="{{ url_for('admin.email_notifications') }}">All</a><a class="button ghost" href="{{ url_for('admin.email_notifications', status='sent') }}">Sent</a><a class="button ghost" href="{{ url_for('admin.email_notifications', status='failed') }}">Failed</a></div></div>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Type</th><th>Recipient</th><th>Subject</th><th>Lead</th><th>Time</th><th>Error</th></tr></thead><tbody>
+{% for log in logs %}<tr><td><span class="badge {{ 'qualified' if log.delivery_status == 'sent' else 'urgent' }}">{{ log.delivery_status|title }}</span></td><td>{{ log.notification_type|replace('_',' ')|title }}</td><td>{{ log.recipient }}</td><td>{{ log.subject }}</td><td>{% if log.lead_id %}<a class="reflink" href="{{ url_for('admin.lead_detail', lead_id=log.lead_id) }}">Open lead</a>{% else %}—{% endif %}</td><td>{{ log.created_at.strftime('%Y-%m-%d %H:%M') }}</td><td><small>{{ log.error_details or '—' }}</small></td></tr>{% else %}<tr><td colspan="7">No email attempts have been recorded.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "admin/base.html" %}
+{% block title %}Overview{% endblock %}
+{% block heading %}Overview{% endblock %}
+{% block content %}
+<div class="dashboard-hero">
+  <div><span>Revived Windows and Doors</span><h2>Project Lead Operations</h2><p>Review new service requests, likely duplicate enquiries, unanswered customer questions, email delivery, and security-sensitive uploads from one dashboard.</p></div>
+</div>
+{% if not smtp.configured %}<div class="admin-alert warning"><span><strong>Owner email is not connected.</strong> Add SMTP settings in <code>.env</code>, restart the server, then send a test email.</span><a class="button dark" href="{{ url_for('admin.email_notifications') }}">Email Setup</a></div>{% else %}<div class="admin-alert success"><span><strong>Owner email connected.</strong> New leads and unanswered questions are sent to {{ smtp.owner_email }}.</span><a class="button ghost" href="{{ url_for('admin.email_notifications') }}">View Email Log</a></div>{% endif %}
+
+<div class="cards dashboard-cards">
+  <a class="card card-link" href="{{ url_for('admin.leads_list') }}"><div class="num">{{ cards.total_leads }}</div><div class="label">Total Service Requests</div></a>
+  <a class="card card-link" href="{{ url_for('admin.leads_list', status='New') }}"><div class="num">{{ cards.new_leads }}</div><div class="label">New Requests</div></a>
+  <a class="card card-link" href="{{ url_for('admin.leads_list') }}"><div class="num">{{ cards.urgent_leads }}</div><div class="label">Urgent Requests</div></a>
+  <a class="card card-link duplicate-card" href="{{ url_for('admin.leads_list', duplicate='all') }}"><div class="num">{{ cards.duplicate_leads }}</div><div class="label">Duplicate Review</div></a>
+  {% if admin_current_user and admin_current_user.has_permission('conversations.view') %}<a class="card card-link" href="{{ url_for('admin.conversations_list') }}"><div class="num">{{ cards.active_conversations }}</div><div class="label">Active Conversations</div></a>{% endif %}
+  {% if can_manage_content %}<a class="card card-link" href="{{ url_for('admin.unanswered_questions_list') }}"><div class="num">{{ cards.unanswered_questions }}</div><div class="label">Unanswered Questions</div></a>{% endif %}
+  <a class="card card-link {{ 'danger-card' if cards.failed_emails else '' }}" href="{{ url_for('admin.email_notifications', status='failed') }}"><div class="num">{{ cards.failed_emails }}</div><div class="label">Failed Emails</div></a>
+  {% if can_manage_content %}<div class="card"><div class="num">{{ cards.pending_files }}</div><div class="label">Files Awaiting Scan</div></div>{% endif %}
+</div>
+
+<div class="dashboard-grid">
+  <section class="section dashboard-panel wide-panel">
+    <div class="panel-heading"><div><span class="eyebrow">Newest activity</span><h2>Recent Service Requests</h2></div><a class="button ghost" href="{{ url_for('admin.leads_list') }}">View All</a></div>
+    <div class="table-wrap"><table><thead><tr><th>Reference</th><th>Customer</th><th>Service</th><th>Location</th><th>Flags</th><th>Submitted</th></tr></thead><tbody>
+    {% for lead in recent_leads %}<tr>
+      <td><a class="reflink" href="{{ url_for('admin.lead_detail', lead_id=lead.id) }}">{{ lead.reference_number }}</a></td>
+      <td>{{ lead.full_name }}<small class="table-subcopy">{{ lead.phone }}</small></td>
+      <td>{{ lead.service_request.service_type if lead.service_request else lead.lead_type|replace('_',' ')|title }}</td>
+      <td>{% if lead.project_location %}{{ lead.project_location.city }}, {{ lead.project_location.state }}{% else %}—{% endif %}</td>
+      <td><span class="badge {{ 'urgent' if lead.priority == 'Urgent' else 'qualified' }}">{{ lead.priority }}</span>{% if lead.is_duplicate %} <span class="badge duplicate">{{ lead.duplicate_status }}</span>{% endif %}</td>
+      <td>{{ lead.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+    </tr>{% else %}<tr><td colspan="6">No service requests yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+
+  {% if can_manage_content %}<section class="section dashboard-panel">
+    <div class="panel-heading"><div><span class="eyebrow">Knowledge gap</span><h2>Unanswered Questions</h2></div><a class="button ghost" href="{{ url_for('admin.unanswered_questions_list') }}">Review</a></div>
+    <div class="alert-list">{% for item in recent_questions %}<article><span class="badge urgent">{{ item.review_status }}</span><strong>{{ item.question }}</strong><small>{{ item.service_context or 'General' }} · {{ item.created_at.strftime('%Y-%m-%d %H:%M') }}</small></article>{% else %}<p class="empty-copy">No unresolved questions.</p>{% endfor %}</div>
+  </section>{% endif %}
+
+  <section class="section dashboard-panel">
+    <div class="panel-heading"><div><span class="eyebrow">Delivery health</span><h2>Email Notifications</h2></div><a class="button ghost" href="{{ url_for('admin.email_notifications') }}">Open Log</a></div>
+    <div class="smtp-summary"><div><strong>{{ 'Connected' if smtp.configured else 'Not connected' }}</strong><small>{{ smtp.server }} · {{ smtp.owner_email }}</small></div><span class="status-dot {{ 'online' if smtp.configured else 'offline' }}"></span></div>
+    <div class="alert-list">{% for log in recent_email_failures %}<article><span class="badge urgent">Failed</span><strong>{{ log.subject }}</strong><small>{{ log.recipient }} · {{ log.error_details or 'Unknown SMTP error' }}</small></article>{% else %}<p class="empty-copy">No recent email failures.</p>{% endfor %}</div>
+  </section>
+</div>
+{% endblock %}

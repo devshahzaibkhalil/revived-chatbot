@@ -1,0 +1,39 @@
+REVIVED CHATBOT WORDPRESS EMBED
+
+After deploying the Flask project, add this single line to a WordPress Custom HTML block,
+footer-code plugin, or theme footer. Replace YOUR-APP-DOMAIN with the deployed domain.
+
+<script src="https://YOUR-APP-DOMAIN/static/js/embed.js?v=9.9.1" defer></script>
+
+Optional left-side placement:
+
+<script src="https://YOUR-APP-DOMAIN/static/js/embed.js?v=9.9.1" data-position="left" defer></script>
+
+Do not create a small manual iframe. The embed loader creates and resizes the iframe automatically.
+
+
+BUBBLE POP-UP BEHAVIOR
+- The floating chatbot button is always available.
+- The invitation bubble (logo + "Need window or door help?" text + close X) appears
+  automatically every time the page loads or is reloaded.
+- By default it stays visible for 15 seconds, then hides itself. Visitors can also
+  dismiss it early with the X, or it disappears the moment they open the chat.
+
+Default embed (15-second popup, no setup needed):
+<script src="https://YOUR-APP-DOMAIN/static/js/embed.js?v=9.9.1" defer></script>
+
+To use a different number of seconds:
+<script src="https://YOUR-APP-DOMAIN/static/js/embed.js?v=9.9.1" data-teaser-seconds="30" defer></script>
+
+To use minutes instead (old behavior, e.g. 15 minutes):
+<script src="https://YOUR-APP-DOMAIN/static/js/embed.js?v=9.9.1" data-teaser-minutes="15" defer></script>
+
+Optional delay before the invitation first appears, in milliseconds:
+<script src="https://YOUR-APP-DOMAIN/static/js/embed.js?v=9.9.1" data-teaser-delay="650" data-teaser-seconds="15" defer></script>
+
+
+IFRAME SECURITY
+The deployment-ready default is:
+CHAT_FRAME_ANCESTORS='self' https:
+This permits embedding from HTTPS WordPress websites. For stricter security,
+replace https: with the exact WordPress origin(s), then reload the Flask app.

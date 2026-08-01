@@ -1,0 +1,27 @@
+{% extends "admin/base.html" %}
+{% block title %}Service Requests{% endblock %}
+{% block heading %}Service Requests{% endblock %}
+{% block content %}
+<section class="section filter-section">
+  <form class="filter-bar" method="get">
+    <label>Status<select name="status"><option value="">All statuses</option>{% for option in status_options %}<option value="{{ option }}" {% if status == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></label>
+    <label>Service<select name="lead_type"><option value="">All services</option>{% for option in ['window_installation','window_replacement','window_repair','window_boardup','door_installation','door_replacement','door_repair','glass_service','skylight_installation','skylight_repair','screen_repair','general_estimate','general_enquiry','human_review'] %}<option value="{{ option }}" {% if lead_type == option %}selected{% endif %}>{{ option|replace('_',' ')|title }}</option>{% endfor %}</select></label>
+    <label>Duplicate review<select name="duplicate"><option value="">All leads</option><option value="all" {% if duplicate == 'all' %}selected{% endif %}>Flagged or confirmed</option><option value="flagged" {% if duplicate == 'flagged' %}selected{% endif %}>Flagged only</option><option value="confirmed" {% if duplicate == 'confirmed' %}selected{% endif %}>Confirmed only</option></select></label>
+    <button class="button primary" type="submit">Apply Filters</button><a class="button ghost" href="{{ url_for('admin.leads_list') }}">Clear</a>
+  </form>
+</section>
+<div class="table-wrap"><table>
+<thead><tr><th>Reference</th><th>Customer</th><th>Service</th><th>Location</th><th>Status</th><th>Priority</th><th>Duplicate</th><th>Submitted</th></tr></thead>
+<tbody>
+{% for lead in leads %}<tr class="{{ 'duplicate-row' if lead.is_duplicate else '' }}">
+<td><a class="reflink" href="{{ url_for('admin.lead_detail', lead_id=lead.id) }}">{{ lead.reference_number }}</a></td>
+<td>{{ lead.full_name }}<br><small>{{ lead.phone }}</small><small class="table-subcopy">{{ lead.email }}</small></td>
+<td>{{ lead.service_request.service_type if lead.service_request else lead.lead_type|replace('_',' ')|title }}</td>
+<td>{% if lead.project_location %}{{ lead.project_location.city }}, {{ lead.project_location.state }}{% else %}—{% endif %}</td>
+<td><span class="badge new">{{ lead.status }}</span></td>
+<td><span class="badge {{ 'urgent' if lead.priority == 'Urgent' else 'qualified' }}">{{ lead.priority }}</span></td>
+<td>{% if lead.is_duplicate %}<span class="badge duplicate">{{ lead.duplicate_status }}</span><small class="table-subcopy">{{ lead.duplicate_reason }}</small>{% else %}<span class="badge qualified">{{ lead.duplicate_status or 'Unique' }}</span>{% endif %}</td>
+<td>{{ lead.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+</tr>{% else %}<tr><td colspan="8">No service requests match these filters.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

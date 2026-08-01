@@ -1,0 +1,12 @@
+REVIVED CHATBOT V9.8 - BUTTON-ONLY WELCOME SCREEN
+
+CHANGE COMPLETED
+- Removed the “Have another question?” label.
+- Removed the free-text question input.
+- Removed the send-arrow button beneath the welcome cards.
+- Kept all welcome service and navigation buttons.
+- Kept Contact Revived opening the contact-details form.
+- Kept the floating launcher and 15-minute reload invitation.
+
+WORDPRESS CACHE VERSION
+For the current package, use embed.js?v=9.9.0 after deployment.

@@ -1,0 +1,8 @@
+REVIVED CHATBOT V9.9 - WINDOW CLEANING SERVICES
+
+- Added Window Cleaning Services to the Window Services card list.
+- Added five approved window-cleaning question and answer buttons.
+- After each answer, the chatbot asks: Are you interested in moving forward with this service?
+- For this requested flow, Yes shows the remaining window-cleaning questions.
+- No opens a short contact form asking for name, email or phone, and service details.
+- Submitted forms are saved as Window Cleaning Services enquiries in the admin dashboard.

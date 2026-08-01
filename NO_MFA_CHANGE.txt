@@ -1,0 +1,14 @@
+Revived Chatbot V9.5 - Admin MFA Removed
+
+Changes:
+- Admin login now requires email and password only.
+- Mandatory MFA setup redirect removed.
+- Authenticator and recovery-code fields removed from login.
+- MFA warning removed from dashboard.
+- Authenticator confirmation removed from Account Settings.
+- MFA column removed from Users & Roles.
+- MFA statistics removed from Security Centre.
+- MFA setup and recovery-code templates removed.
+
+Password lockout, CSRF protection, Argon2 password hashing, permissions,
+audit logs, and secure session controls remain enabled.

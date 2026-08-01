@@ -1,0 +1,9 @@
+REVIVED CHATBOT V9.7 - BUBBLE POP-UP UPDATE
+
+- Added a clickable invitation bubble next to the launcher.
+- It appears after every page load or reload.
+- It stays visible for 15 minutes by default.
+- It closes immediately when the visitor opens the chatbot or presses the close icon.
+- The round launcher remains visible and clickable.
+- Added a gentle attention ring while the invitation is visible.
+- Duration can be changed with data-teaser-minutes in the WordPress embed script.

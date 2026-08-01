@@ -1,0 +1,14 @@
+REVIVED SERVICE FAQ FLOW
+
+1. Visitor opens the chatbot.
+2. Visitor selects a service group.
+3. Visitor selects a specific service, such as Window Repair.
+4. The bot displays approved FAQ questions as buttons.
+5. Clicking a question displays the approved answer.
+6. The bot asks: Are you interested in moving forward with this service?
+7. Yes, Start My Request opens the lead form.
+8. No, Show More Questions displays remaining FAQ buttons.
+9. Ask My Own Question saves the question for Admin review and SMTP notification.
+10. Pricing and warranty question groups are available from every service FAQ screen.
+
+All imported questions and answers can be edited in Admin > FAQs.

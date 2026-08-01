@@ -1,0 +1,103 @@
+REVIVED CHATBOT - PYTHONANYWHERE DEPLOYMENT
+
+Replace every YOURUSERNAME below with your exact PythonAnywhere username.
+The recommended Python version for this package is Python 3.12.
+
+1. UPLOAD AND EXTRACT
+- Create a folder named revived-chatbot in the PythonAnywhere Files tab.
+- Upload the ZIP file to /home/YOURUSERNAME/.
+- Open a Bash console and run:
+
+  cd ~
+  unzip revived-chatbot-pythonanywhere-v9.9-window-cleaning.zip -d revived-chatbot-temp
+
+- Move the project files so run.py is directly inside:
+
+  /home/YOURUSERNAME/revived-chatbot/
+
+2. CREATE THE VIRTUAL ENVIRONMENT
+
+  python3.12 -m venv ~/.virtualenvs/revivedenv
+  source ~/.virtualenvs/revivedenv/bin/activate
+  python -m pip install --upgrade pip
+  cd ~/revived-chatbot
+  pip install -r requirements.txt
+
+3. CREATE THE PRODUCTION .env FILE
+
+  cp .env.pythonanywhere.example .env
+  nano .env
+
+Change:
+- SECRET_KEY
+- ADMIN_PASSWORD
+- PUBLIC_BASE_URL
+- CHAT_FRAME_ANCESTORS only if you want to restrict embedding to exact WordPress domains
+
+Generate a secure secret with:
+
+  python -c "import secrets; print(secrets.token_urlsafe(48))"
+
+4. INITIALIZE THE DATABASE
+
+  source ~/.virtualenvs/revivedenv/bin/activate
+  cd ~/revived-chatbot
+  python upgrade_v7.py
+  python upgrade_v8.py
+  python upgrade_v9.py
+  python seed.py
+  python seed_faq.py
+
+5. CREATE THE WEB APP
+- Open the PythonAnywhere Web tab.
+- Click Add a new web app.
+- Choose Manual configuration.
+- Choose the same Python version used for the virtual environment.
+- Set Virtualenv to:
+
+  /home/YOURUSERNAME/.virtualenvs/revivedenv
+
+6. CONFIGURE THE WSGI FILE
+- In the Web tab, click the WSGI configuration file link.
+- Delete its sample content.
+- Copy the content of pythonanywhere_wsgi.py into it.
+- Save.
+
+7. ADD THE STATIC FILE MAPPING
+- In the Web tab > Static files, add:
+
+  URL:  /static/
+  Path: /home/YOURUSERNAME/revived-chatbot/app/static
+
+8. RELOAD AND TEST
+- Click Reload in the Web tab.
+- Open:
+
+  https://YOURUSERNAME.pythonanywhere.com/
+  https://YOURUSERNAME.pythonanywhere.com/admin/login
+  https://YOURUSERNAME.pythonanywhere.com/static/js/embed.js
+
+9. ADD TO WORDPRESS
+Add this to a Custom HTML block, Elementor HTML widget, WPCode footer, or site footer:
+
+  <script src="https://YOURUSERNAME.pythonanywhere.com/static/js/embed.js?v=9.9.1" defer></script>
+
+Optional left placement:
+
+  <script src="https://YOURUSERNAME.pythonanywhere.com/static/js/embed.js?v=9.9.1" data-position="left" defer></script>
+
+The script automatically creates and resizes the iframe. Do not add a small manual iframe.
+
+10. TROUBLESHOOTING
+- After code or .env changes, click Reload in the Web tab.
+- Check the Error log in the Web tab for import or configuration errors.
+- Use Ctrl+F5 on the WordPress page if an old widget version is cached.
+
+
+11. 15-MINUTE BUBBLE INVITATION
+The included embed loader shows the invitation bubble after every reload and keeps it visible for 15 minutes.
+Use this WordPress code:
+
+  <script src="https://YOURUSERNAME.pythonanywhere.com/static/js/embed.js?v=9.9.1" data-teaser-minutes="15" defer></script>
+
+The circular click button remains available even after the invitation closes.

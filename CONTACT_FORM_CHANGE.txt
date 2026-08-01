@@ -1,0 +1,10 @@
+CONTACT REVIVED CHANGE
+
+Clicking Contact Revived now opens a form with:
+- Full name
+- Email address or phone number (at least one is required)
+- Enquiry details
+- Contact permission checkbox
+
+The old phone, email, location, and business-hours card has been removed from this flow.
+Submissions are stored in the Admin Dashboard as General Contact Request leads.

@@ -1,0 +1,9 @@
+REVIVED V7 FIX NOTES
+
+1. The pop invitation appears on every reload.
+2. Selecting a service now opens service-specific FAQ question buttons.
+3. Clicking a question displays the approved answer.
+4. Yes starts the lead form; No shows remaining questions.
+5. Pricing and warranty question groups are available from service FAQ screens.
+6. Unknown questions are saved for admin review and owner email notification.
+7. SMTP, duplicate lead review, and admin dashboard alerts from V6 remain active.

@@ -1,0 +1,73 @@
+services:
+  - type: web
+    name: revived-service-assistant
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: bash start.sh
+    healthCheckPath: /ready
+    disk:
+      name: revived-uploads
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.12.4
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: revived-chatbot-db-paid
+          property: connectionString
+      - key: ADMIN_EMAIL
+        value: revivedwd@gmail.com
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: OWNER_EMAIL
+        value: revivedwd@gmail.com
+      - key: BUSINESS_PHONE
+        value: "(943) 678-1657"
+      - key: BUSINESS_EMAIL
+        value: revivedwd@gmail.com
+      - key: BUSINESS_LOCATION
+        value: Adairsville, Georgia
+      - key: UPLOAD_FOLDER
+        value: /var/data/uploads
+      - key: MAIL_SERVER
+        value: smtp.gmail.com
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_USE_TLS
+        value: "1"
+      - key: MAIL_USE_SSL
+        value: "0"
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_DEFAULT_SENDER
+        sync: false
+      - key: DUPLICATE_LOOKBACK_DAYS
+        value: "30"
+      - key: SMS_WEBHOOK_URL
+        value: ""
+      - key: SMS_WEBHOOK_TOKEN
+        value: ""
+      - key: CLAMSCAN_PATH
+        value: ""
+      - key: RATELIMIT_STORAGE_URI
+        value: memory://
+      - key: SHOW_DEV_OTP
+        value: "0"
+      - key: FORCE_HTTPS
+        value: "1"
+      - key: CHAT_FRAME_ANCESTORS
+        value: "'self' https:"
+
+databases:
+  - name: revived-chatbot-db-paid
+    plan: basic-256mb
+    databaseName: revived_chatbot
+    user: revived_chatbot
