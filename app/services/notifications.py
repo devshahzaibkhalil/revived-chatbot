@@ -1,15 +1,21 @@
 """Transactional email and SMS notifications for Revived Windows and Doors.
 
-The database is committed before delivery is attempted. SMTP failures are
-recorded in EmailLog and never discard a customer service request.
+The database is committed before delivery is attempted. Delivery failures
+are recorded in EmailLog and never discard a customer service request.
+
+Email is sent over the Mailjet HTTPS API rather than raw SMTP. Render (and
+many other hosts) block outbound SMTP ports 25/465/587 on free instances,
+and even port 25 stays blocked on paid instances since Render runs on AWS
+EC2. An HTTPS API call is unaffected by that restriction and needs no extra
+dependency.
 """
 from __future__ import annotations
 
+import base64
 import json
-import smtplib
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
-from email.message import EmailMessage
 from html import escape
 
 from flask import current_app
@@ -17,24 +23,32 @@ from flask import current_app
 from app import db
 from app.models.email_log import EmailLog
 
+MAILJET_API_URL = "https://api.mailjet.com/v3.1/send"
+
 
 def smtp_is_configured() -> bool:
-    """Return True only when the minimum SMTP settings are available."""
+    """Return True only when the minimum Mailjet settings are available.
+
+    Kept as ``smtp_is_configured`` so every call site (admin routes,
+    templates) is unchanged; only the transport underneath moved from raw
+    SMTP sockets to a Mailjet HTTPS POST.
+    """
     return bool(
-        current_app.config.get("MAIL_SERVER")
+        current_app.config.get("MAILJET_API_KEY")
+        and current_app.config.get("MAILJET_SECRET_KEY")
         and current_app.config.get("MAIL_DEFAULT_SENDER")
         and current_app.config.get("OWNER_EMAIL")
     )
 
 
 def smtp_configuration_summary() -> dict:
-    """Safe, password-free SMTP information for the admin dashboard."""
+    """Safe, secret-free Mailjet information for the admin dashboard."""
     return {
         "configured": smtp_is_configured(),
-        "server": current_app.config.get("MAIL_SERVER") or "Not configured",
-        "port": current_app.config.get("MAIL_PORT", 587),
-        "tls": bool(current_app.config.get("MAIL_USE_TLS", True)),
-        "ssl": bool(current_app.config.get("MAIL_USE_SSL", False)),
+        "server": "Mailjet HTTPS API",
+        "port": "443 (HTTPS)",
+        "tls": False,
+        "ssl": True,
         "sender": current_app.config.get("MAIL_DEFAULT_SENDER") or "Not configured",
         "owner_email": current_app.config.get("OWNER_EMAIL") or "Not configured",
     }
@@ -65,40 +79,62 @@ def _record_log(
 
 
 def _smtp_send(recipient: str, subject: str, text_body: str, html_body: str | None = None) -> None:
-    server = current_app.config.get("MAIL_SERVER")
-    port = current_app.config.get("MAIL_PORT", 587)
-    username = current_app.config.get("MAIL_USERNAME")
-    password = current_app.config.get("MAIL_PASSWORD")
-    sender = current_app.config.get("MAIL_DEFAULT_SENDER") or username
-    use_ssl = current_app.config.get("MAIL_USE_SSL", False)
-    use_tls = current_app.config.get("MAIL_USE_TLS", True)
-    timeout = current_app.config.get("MAIL_TIMEOUT_SECONDS", 20)
+    """Send an email via the Mailjet HTTPS API.
 
-    if not server or not sender:
-        raise RuntimeError("MAIL_SERVER and MAIL_DEFAULT_SENDER are required")
+    Kept as ``_smtp_send`` so every call site below is unchanged; only the
+    transport underneath it moved from raw SMTP sockets to an HTTPS POST,
+    which Render (and most PaaS hosts) never blocks.
+    """
+    api_key = current_app.config.get("MAILJET_API_KEY")
+    secret_key = current_app.config.get("MAILJET_SECRET_KEY")
+    sender = current_app.config.get("MAIL_DEFAULT_SENDER")
+    sender_name = current_app.config.get("MAIL_SENDER_NAME", "Revived Windows and Doors")
+    timeout = current_app.config.get("MAIL_TIMEOUT_SECONDS", 20)
+    reply_to = current_app.config.get("BUSINESS_EMAIL")
+
+    if not api_key or not secret_key or not sender:
+        raise RuntimeError(
+            "MAILJET_API_KEY, MAILJET_SECRET_KEY and MAIL_DEFAULT_SENDER are required"
+        )
     if not recipient:
         raise RuntimeError("Email recipient is required")
 
-    msg = EmailMessage()
-    msg["Subject"] = subject
-    msg["From"] = sender
-    msg["To"] = recipient
-    reply_to = current_app.config.get("BUSINESS_EMAIL")
-    if reply_to:
-        msg["Reply-To"] = reply_to
-    msg.set_content(text_body)
+    message = {
+        "From": {"Email": sender, "Name": sender_name},
+        "To": [{"Email": recipient}],
+        "Subject": subject,
+        "TextPart": text_body,
+    }
     if html_body:
-        msg.add_alternative(html_body, subtype="html")
+        message["HTMLPart"] = html_body
+    if reply_to:
+        message["ReplyTo"] = {"Email": reply_to}
 
-    smtp_class = smtplib.SMTP_SSL if use_ssl else smtplib.SMTP
-    with smtp_class(server, port, timeout=timeout) as smtp:
-        smtp.ehlo()
-        if use_tls and not use_ssl:
-            smtp.starttls()
-            smtp.ehlo()
-        if username:
-            smtp.login(username, password or "")
-        smtp.send_message(msg)
+    payload = {"Messages": [message]}
+    credentials = base64.b64encode(f"{api_key}:{secret_key}".encode("utf-8")).decode("ascii")
+
+    req = urllib.request.Request(
+        MAILJET_API_URL,
+        data=json.dumps(payload).encode("utf-8"),
+        method="POST",
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Basic {credentials}",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as response:
+            if not (200 <= response.status < 300):
+                raise RuntimeError(f"Mailjet API returned status {response.status}")
+            body = json.loads(response.read().decode("utf-8", errors="replace") or "{}")
+            statuses = [m.get("Status") for m in body.get("Messages", [])]
+            if statuses and any(status != "success" for status in statuses):
+                raise RuntimeError(f"Mailjet API rejected the message: {body}")
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Mailjet API error {exc.code}: {detail}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"Mailjet API unreachable: {exc.reason}") from exc
 
 
 def _admin_url(path="/admin/") -> str:
