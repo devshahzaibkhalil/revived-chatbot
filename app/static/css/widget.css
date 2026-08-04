@@ -895,7 +895,6 @@ body.rwd-chat-open .rwd-bubble-teaser { display: none !important; }
 
 
 /* V5 clean customer flow and sizing */
-.rwd-bubble-teaser,
 .rwd-welcome-carousel,
 .rwd-showcase-modal { display: none !important; }
 .rwd-window {
