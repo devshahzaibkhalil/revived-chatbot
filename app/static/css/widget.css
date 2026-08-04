@@ -1455,11 +1455,26 @@ a.rwd-contact-item:hover {
   max-height: 38px;
   object-fit: contain;
 }
-.rwd-window {
-  width: min(460px, calc(100vw - 30px));
-  height: min(720px, calc(100dvh - 32px));
-  max-width: 460px;
-  max-height: 720px;
+.rwd-window,
+.rwd-window.open {
+  position: fixed !important;
+  top: auto !important;
+  right: 16px !important;
+  bottom: 16px !important;
+  left: auto !important;
+  inset: auto 16px 16px auto !important;
+
+  width: min(390px, calc(100vw - 32px)) !important;
+  height: min(620px, calc(100dvh - 70px)) !important;
+  min-height: 0 !important;
+  max-width: 390px !important;
+  max-height: calc(100dvh - 70px) !important;
+
+  border-radius: 24px !important;
+  overflow: hidden !important;
+  box-shadow: none !important;
+  filter: none !important;
+  isolation: isolate !important;
 }
 .rwd-bubble-teaser {
   right: 116px;
@@ -1480,13 +1495,23 @@ a.rwd-contact-item:hover {
   }
   .rwd-window,
   .rwd-window.open {
-    inset: 0;
-    width: 100vw;
-    height: 100dvh;
-    min-height: 0;
-    max-width: none;
-    max-height: none;
-    border-radius: 0;
+    position: fixed !important;
+    top: auto !important;
+    right: 10px !important;
+    bottom: 10px !important;
+    left: 10px !important;
+    inset: auto 10px 10px 10px !important;
+
+    width: auto !important;
+    height: min(610px, calc(100dvh - 50px)) !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: calc(100dvh - 50px) !important;
+
+    border-radius: 24px !important;
+    overflow: hidden !important;
+    box-shadow: none !important;
+    filter: none !important;
   }
   .rwd-bubble-teaser {
     right: 100px;
@@ -1577,4 +1602,50 @@ a.rwd-contact-item:hover {
 }
 @media (prefers-reduced-motion: reduce) {
   .rwd-bubble.rwd-bubble-pop::after { animation: none; opacity: .45; }
+}
+
+/* V9.8 compact JWH-style panel corners and internal scrolling. */
+.rwd-header {
+  flex: 0 0 auto !important;
+  border-radius: 23px 23px 0 0 !important;
+  overflow: hidden !important;
+}
+
+.rwd-messages {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+}
+
+.rwd-action-dock {
+  min-height: 0 !important;
+  border-radius: 0 0 23px 23px !important;
+  overflow: hidden !important;
+  box-shadow: none !important;
+}
+
+.rwd-composer {
+  box-shadow: none !important;
+}
+
+@media (max-width: 390px) {
+  .rwd-window,
+  .rwd-window.open {
+    right: 7px !important;
+    bottom: 7px !important;
+    left: 7px !important;
+    inset: auto 7px 7px 7px !important;
+    width: auto !important;
+    height: min(580px, calc(100dvh - 42px)) !important;
+    max-height: calc(100dvh - 42px) !important;
+    border-radius: 20px !important;
+  }
+
+  .rwd-header {
+    border-radius: 19px 19px 0 0 !important;
+  }
+
+  .rwd-action-dock {
+    border-radius: 0 0 19px 19px !important;
+  }
 }
