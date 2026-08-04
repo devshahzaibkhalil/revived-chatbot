@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import secrets
+import threading
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -258,17 +259,57 @@ def _otp_digest(session_id: str, code: str) -> str:
     return hmac.new(secret, f"{session_id}:{code}".encode("utf-8"), hashlib.sha256).hexdigest()
 
 
+def _deliver_contact_code_background(app, session_id: str, email: str | None, phone: str | None, code: str) -> None:
+    """Send the OTP email/SMS outside the request/response cycle.
+
+    The email or SMS provider API call can take a few seconds. Running it
+    here, in a background thread, lets the chat reply return to the visitor
+    immediately instead of the widget appearing to "hang" after they submit
+    their phone number. The actual delivery outcome is written back to the
+    conversation once the send finishes, well before a human could read and
+    type back a 6-digit code.
+    """
+    with app.app_context():
+        try:
+            delivery = send_contact_verification_code(email, phone, code)
+        except Exception:  # noqa: BLE001
+            current_app.logger.exception("Background OTP delivery failed")
+            delivery = {"email_sent": False, "sms_sent": False}
+
+        convo = Conversation.query.filter_by(session_id=session_id).first()
+        if not convo:
+            return
+        state = convo.state_data or {}
+        # Only overwrite if this is still the OTP the state is waiting on
+        # (a new chat / new code request could have replaced it already).
+        if state.get("otp_hash") == _otp_digest(session_id, code):
+            state["otp_email_sent"] = delivery.get("email_sent", False)
+            state["otp_sms_sent"] = delivery.get("sms_sent", False)
+            convo.state_data = state
+            db.session.commit()
+
+
 def _issue_contact_code(convo: Conversation, state: dict):
     code = f"{secrets.randbelow(1_000_000):06d}"
     ttl = current_app.config.get("CONTACT_OTP_TTL_SECONDS", 600)
-    delivery = send_contact_verification_code(state.get("email"), state.get("phone"), code)
     state["otp_hash"] = _otp_digest(convo.session_id, code)
     state["otp_expires_at"] = (datetime.now(timezone.utc) + timedelta(seconds=ttl)).isoformat()
     state["otp_attempts"] = 0
-    state["otp_email_sent"] = delivery.get("email_sent", False)
-    state["otp_sms_sent"] = delivery.get("sms_sent", False)
+    # Assume delivery will succeed; the background thread corrects this
+    # once the email/SMS API call actually finishes (see function above).
+    state["otp_email_sent"] = bool(state.get("email"))
+    state["otp_sms_sent"] = False
     convo.state_data = state
     db.session.commit()
+
+    app = current_app._get_current_object()
+    threading.Thread(
+        target=_deliver_contact_code_background,
+        args=(app, convo.session_id, state.get("email"), state.get("phone"), code),
+        daemon=True,
+    ).start()
+
+    delivery = {"email_sent": state["otp_email_sent"], "sms_sent": state["otp_sms_sent"]}
     return code, delivery
 
 
@@ -421,6 +462,57 @@ def _find_duplicate_candidate(state: dict):
     return best, reason
 
 
+def _send_lead_notifications_background(app, lead_id: int, send_confirmation: bool) -> None:
+    """Send the owner/customer emails after the lead is already saved.
+
+    The lead row is committed before this runs, so a slow or failing email
+    provider can never lose a submission — it only affects how quickly the
+    notification/confirmation emails go out, not whether the lead is saved.
+    """
+    with app.app_context():
+        lead = Lead.query.get(lead_id)
+        if not lead:
+            return
+        try:
+            send_owner_notification(lead)
+        except Exception:  # noqa: BLE001
+            current_app.logger.exception("Background owner notification failed")
+        if send_confirmation:
+            try:
+                send_user_confirmation(lead)
+            except Exception:  # noqa: BLE001
+                current_app.logger.exception("Background user confirmation failed")
+
+
+def _dispatch_lead_notifications(lead: Lead, send_confirmation: bool) -> None:
+    app = current_app._get_current_object()
+    threading.Thread(
+        target=_send_lead_notifications_background,
+        args=(app, lead.id, send_confirmation),
+        daemon=True,
+    ).start()
+
+
+def _send_unanswered_question_notification_background(app, question_id: int) -> None:
+    with app.app_context():
+        question = UnansweredQuestion.query.get(question_id)
+        if not question:
+            return
+        try:
+            send_unanswered_question_notification(question)
+        except Exception:  # noqa: BLE001
+            current_app.logger.exception("Background unanswered-question notification failed")
+
+
+def _dispatch_unanswered_question_notification(question: UnansweredQuestion) -> None:
+    app = current_app._get_current_object()
+    threading.Thread(
+        target=_send_unanswered_question_notification_background,
+        args=(app, question.id),
+        daemon=True,
+    ).start()
+
+
 def _create_lead_from_state(convo: Conversation, state: dict) -> Lead:
     existing = Lead.query.filter_by(session_id=convo.session_id).first()
     if existing:
@@ -512,9 +604,7 @@ def _create_lead_from_state(convo: Conversation, state: dict) -> Lead:
     convo.current_step = "submit"
     db.session.commit()
 
-    send_owner_notification(lead)
-    if lead.consent_service:
-        send_user_confirmation(lead)
+    _dispatch_lead_notifications(lead, send_confirmation=bool(lead.consent_service))
     return lead
 
 
@@ -583,9 +673,7 @@ def _create_contact_lead_from_state(convo: Conversation, state: dict) -> Lead:
     convo.current_step = "submit"
     db.session.commit()
 
-    send_owner_notification(lead)
-    if lead.email:
-        send_user_confirmation(lead)
+    _dispatch_lead_notifications(lead, send_confirmation=bool(lead.email))
     return lead
 
 
@@ -749,7 +837,7 @@ def chat_message():
             convo.current_step = "faq_no_answer"
             convo.state_data = state
             db.session.commit()
-            send_unanswered_question_notification(question)
+            _dispatch_unanswered_question_notification(question)
             return jsonify({
                 "session_id": session_id, "step": "faq_no_answer",
                 "prompt": "I do not have an approved answer for that yet. Your question has been saved and sent to the Revived team.",
@@ -1005,7 +1093,7 @@ def chat_message():
         convo.current_step = "faq_no_answer"
         convo.state_data = state
         db.session.commit()
-        send_unanswered_question_notification(question)
+        _dispatch_unanswered_question_notification(question)
         return jsonify({
             "session_id": session_id, "step": "faq_no_answer",
             "prompt": "I do not have an approved answer for that yet. Your question has been saved for the Revived team.",
