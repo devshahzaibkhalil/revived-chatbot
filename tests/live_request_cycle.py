@@ -27,7 +27,8 @@ os.environ.update({
     "SHOW_DEV_OTP": "0",
     "REMOTE_ZIP_VALIDATION": "0",
     "UPLOAD_FOLDER": str(UPLOAD_PATH),
-    "MAIL_SERVER": "",
+    "MAILJET_API_KEY": "",
+    "MAILJET_SECRET_KEY": "",
     "SMS_WEBHOOK_URL": "",
 })
 
