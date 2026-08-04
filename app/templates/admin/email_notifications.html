@@ -2,7 +2,7 @@
 {% block title %}Email Notifications{% endblock %}
 {% block heading %}Email Notifications{% endblock %}
 {% block content %}
-<div class="settings-intro"><div><span class="settings-kicker">OWNER NOTIFICATIONS</span><h2>SMTP Delivery Centre</h2><p>New service requests and unanswered chatbot questions are emailed directly to the owner. Passwords remain in the server environment and are never displayed here.</p></div><div class="current-account"><small>Delivery status</small><strong>{{ 'Connected' if smtp.configured else 'Not configured' }}</strong></div></div>
+<div class="settings-intro"><div><span class="settings-kicker">OWNER NOTIFICATIONS</span><h2>Email Delivery Centre</h2><p>New service requests and unanswered chatbot questions are emailed directly to the owner. Passwords remain in the server environment and are never displayed here.</p></div><div class="current-account"><small>Delivery status</small><strong>{{ 'Connected' if smtp.configured else 'Not configured' }}</strong></div></div>
 
 <div class="cards">
   <div class="card"><div class="num">{{ counts.sent }}</div><div class="label">Sent Emails</div></div>
@@ -12,12 +12,12 @@
 </div>
 
 <div class="settings-grid">
-  <section class="settings-card"><div class="settings-card-head"><span>1</span><div><strong>SMTP Configuration</strong><small>Read from the project <code>.env</code> file.</small></div></div>
+  <section class="settings-card"><div class="settings-card-head"><span>1</span><div><strong>Mailjet Configuration</strong><small>Read from the project <code>.env</code> file.</small></div></div>
     <div class="detail-grid"><div class="detail-row"><strong>Server</strong><span>{{ smtp.server }}</span></div><div class="detail-row"><strong>Port</strong><span>{{ smtp.port }}</span></div><div class="detail-row"><strong>Security</strong><span>{{ 'SSL' if smtp.ssl else ('STARTTLS' if smtp.tls else 'None') }}</span></div><div class="detail-row"><strong>Sender</strong><span>{{ smtp.sender }}</span></div></div>
-    {% if not smtp.configured %}<div class="admin-alert warning compact-alert"><span>Add <code>MAIL_SERVER</code>, <code>MAIL_USERNAME</code>, <code>MAIL_PASSWORD</code>, <code>MAIL_DEFAULT_SENDER</code>, and <code>OWNER_EMAIL</code> to <code>.env</code>, then restart Flask.</span></div>{% endif %}
+    {% if not smtp.configured %}<div class="admin-alert warning compact-alert"><span>Add <code>MAILJET_API_KEY</code>, <code>MAILJET_SECRET_KEY</code>, <code>MAIL_DEFAULT_SENDER</code>, and <code>OWNER_EMAIL</code> to <code>.env</code>, then restart Flask.</span></div>{% endif %}
   </section>
   <section class="settings-card"><div class="settings-card-head"><span>2</span><div><strong>Send Test Email</strong><small>Verify delivery before publishing the chatbot.</small></div></div>
-    <form method="post" action="{{ url_for('admin.test_email_notification') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Test recipient<input type="email" name="recipient" value="{{ smtp.owner_email if smtp.owner_email != 'Not configured' else '' }}" required></label><button class="settings-primary" type="submit">Send SMTP Test</button></form>
+    <form method="post" action="{{ url_for('admin.test_email_notification') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Test recipient<input type="email" name="recipient" value="{{ smtp.owner_email if smtp.owner_email != 'Not configured' else '' }}" required></label><button class="settings-primary" type="submit">Send Test Email</button></form>
   </section>
 </div>
 
