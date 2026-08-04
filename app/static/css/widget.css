@@ -998,7 +998,7 @@ a.rwd-contact-item:hover { border-color: var(--rwd-orange); background: #fffaf0;
 .rwd-window {
   border-color: rgba(157, 128, 72, .24);
   background: #f7f4ee;
-  box-shadow: 0 28px 90px rgba(31, 25, 16, .28), 0 10px 28px rgba(31, 25, 16, .13);
+  box-shadow: none !important;
 }
 .rwd-messages {
   background:
@@ -1456,37 +1456,41 @@ a.rwd-contact-item:hover {
   object-fit: contain;
 }
 .rwd-window {
-  width: min(460px, calc(100vw - 30px));
-  height: min(720px, calc(100dvh - 32px));
-  max-width: 460px;
-  max-height: 720px;
+  right: 18px !important;
+  bottom: 84px !important;
+
+  width: min(384px, calc(100vw - 24px)) !important;
+  height: min(520px, calc(100dvh - 100px)) !important;
+  min-height: 0 !important;
+  max-width: 384px !important;
+  max-height: calc(100dvh - 100px) !important;
+
+  border-radius: 22px !important;
+  box-shadow: none !important;
+  filter: none !important;
 }
-.rwd-bubble-teaser {
-  right: 116px;
-  bottom: 29px;
-}
+
 @media (max-width: 560px) {
-  .rwd-bubble {
-    width: 76px;
-    height: 76px;
-    right: 14px;
-    bottom: 14px;
-  }
-  .rwd-bubble-logo {
-    width: 54px;
-    max-width: 54px;
-    height: auto;
-    max-height: 38px;
-  }
   .rwd-window,
   .rwd-window.open {
-    inset: 0;
-    width: 100vw;
-    height: 100dvh;
-    min-height: 0;
-    max-width: none;
-    max-height: none;
-    border-radius: 0;
+    position: fixed !important;
+
+    top: auto !important;
+    right: 12px !important;
+    bottom: 84px !important;
+    left: 12px !important;
+
+    width: auto !important;
+    height: min(520px, calc(100dvh - 100px)) !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: calc(100dvh - 100px) !important;
+
+    border-radius: 22px !important;
+    box-shadow: none !important;
+    filter: none !important;
+  }
+}
   }
   .rwd-bubble-teaser {
     right: 100px;
