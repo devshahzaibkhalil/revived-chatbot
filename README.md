@@ -49,8 +49,8 @@ A Flask chatbot and admin lead-management system for Revived Windows and Doors L
 - **Yes, Start My Request** begins the name, email, phone, city/state, timing, callback, upload, consent, and submission flow
 - **No, Show More Questions** displays remaining questions in that service category
 - Pricing and warranty question groups are available from every service FAQ screen
-- Custom unanswered questions are saved, emailed to the owner when SMTP is configured, and shown in Admin → Unanswered Questions
-- Existing V6 SMTP notifications, duplicate lead detection, dashboard alerts, email logs, and admin controls remain included
+- Custom unanswered questions are saved, emailed to the owner when Mailjet is configured, and shown in Admin → Unanswered Questions
+- Existing V6 email notifications (now via Mailjet), duplicate lead detection, dashboard alerts, email logs, and admin controls remain included
 
 ## Run in VS Code on Windows
 
@@ -99,23 +99,20 @@ Choose Window Services
 
 General business questions are available through **Contact Revived → General Business Questions**. Pricing and warranty questions appear inside every service FAQ section.
 
-## SMTP owner email setup
+## Mailjet owner email setup
 
-Open `.env` and configure SMTP. Gmail example:
+Open `.env` and configure Mailjet (used instead of SMTP so email works on hosts like Render that block outbound SMTP ports):
 
 ```env
 OWNER_EMAIL=revivedwd@gmail.com
 PUBLIC_BASE_URL=http://127.0.0.1:5000
-MAIL_SERVER=smtp.gmail.com
-MAIL_PORT=587
-MAIL_USE_TLS=1
-MAIL_USE_SSL=0
-MAIL_USERNAME=your-email@gmail.com
-MAIL_PASSWORD=your-16-character-google-app-password
-MAIL_DEFAULT_SENDER=your-email@gmail.com
+MAILJET_API_KEY=your_real_api_key
+MAILJET_SECRET_KEY=your_real_secret_key
+MAIL_SENDER_NAME=Revived Windows and Doors
+MAIL_DEFAULT_SENDER=revivedwd@gmail.com
 ```
 
-Use a Google App Password, not the normal Gmail password. Restart the server and test from:
+Get API keys at https://app.mailjet.com/account/apikeys and verify `MAIL_DEFAULT_SENDER` as a sender address at https://app.mailjet.com/account/sender. See `MAILJET_SETUP.txt` for the full walkthrough. Restart the server and test from:
 
 ```text
 http://127.0.0.1:5000/admin/email-notifications
@@ -131,4 +128,4 @@ The loader expands for the reload-time teaser and the full chat window automatic
 
 ## Production essentials
 
-Set secure production secrets, PostgreSQL, SMTP, approved iframe domains, MFA, persistent uploads, backups, and malware scanning before launch.
+Set secure production secrets, PostgreSQL, Mailjet, approved iframe domains, MFA, persistent uploads, backups, and malware scanning before launch.
