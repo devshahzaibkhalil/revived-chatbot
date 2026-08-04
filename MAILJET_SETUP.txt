@@ -1,0 +1,76 @@
+REVIVED WINDOWS AND DOORS CHATBOT - EMAIL SETUP (MAILJET API)
+=================================================================
+
+This app sends all emails (owner lead notifications, unanswered-question
+alerts, verification codes) through the Mailjet HTTPS API instead of SMTP.
+This is required for hosts like Render, which block outbound SMTP ports
+25/465/587 on free instances and block port 25 entirely even on paid
+instances. An HTTPS API call is unaffected by that restriction.
+
+1. CREATE A MAILJET ACCOUNT
+------------------------------
+1. Go to https://www.mailjet.com and sign up (a free tier is available,
+   ~200 emails/day).
+2. Go to https://app.mailjet.com/account/apikeys.
+3. Copy your API Key and Secret Key - you will need both. The Secret Key
+   is only shown once, so save it somewhere safe immediately.
+
+2. VERIFY A SENDING ADDRESS OR DOMAIN
+----------------------------------------
+Mailjet requires every "From" address to be verified before it can send.
+
+Quickest option - verify a single sender address:
+1. Go to https://app.mailjet.com/account/sender.
+2. Click "Add a sender address", enter the address you want to send from
+   (e.g. revivedwd@gmail.com, or noreply@yourdomain.com).
+3. Mailjet emails a confirmation link to that address - click it to verify.
+4. That exact address is now usable as MAIL_DEFAULT_SENDER.
+
+Recommended for production - verify a full domain:
+1. On the same page, choose "Add a domain" instead, enter your domain.
+2. Add the SPF/DKIM DNS records Mailjet gives you at your domain
+   registrar.
+3. Once verified, you can send from any address at that domain without
+   verifying each one individually.
+
+3. CONFIGURE THE APP
+-----------------------
+Local development (.env file):
+   MAILJET_API_KEY=your_real_api_key
+   MAILJET_SECRET_KEY=your_real_secret_key
+   MAIL_DEFAULT_SENDER=revivedwd@gmail.com
+   MAIL_SENDER_NAME=Revived Windows and Doors
+   OWNER_EMAIL=revivedwd@gmail.com
+
+Render (dashboard -> your service -> Environment):
+   Add the same variables above. render.yaml already declares
+   MAILJET_API_KEY, MAILJET_SECRET_KEY and MAIL_DEFAULT_SENDER as
+   "sync: false" placeholders, so Render will prompt you for their
+   values during the Blueprint setup.
+
+4. TEST DELIVERY
+-------------------
+Restart Flask after saving .env, then open /admin/email-notifications in
+the admin dashboard and click "Send SMTP Test" (the button label is
+unchanged, but it now sends through Mailjet). A delivery record is also
+written to the EmailLog table, visible on that same page.
+
+5. COMMON ERRORS
+-------------------
+"MAILJET_API_KEY, MAILJET_SECRET_KEY and MAIL_DEFAULT_SENDER are required"
+   One or more env vars are missing. Check .env locally, or the Render
+   Environment tab in production.
+
+"Mailjet API error 401: ..."
+   The API key or secret key is wrong, or the pair does not match.
+
+"Mailjet API rejected the message: ..."
+   Usually means MAIL_DEFAULT_SENDER is not a verified sender address or
+   domain in your Mailjet account (step 2). Check
+   https://app.mailjet.com/account/sender for its verification status.
+
+"Mailjet API unreachable: ..."
+   A network issue between Render and Mailjet. Check Render's status page
+   and retry.
+
+Never commit the real .env file or share the Mailjet secret key.
