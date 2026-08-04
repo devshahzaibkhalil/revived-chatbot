@@ -35,20 +35,14 @@ services:
         value: Adairsville, Georgia
       - key: UPLOAD_FOLDER
         value: /var/data/uploads
-      - key: MAIL_SERVER
-        value: smtp.gmail.com
-      - key: MAIL_PORT
-        value: "587"
-      - key: MAIL_USE_TLS
-        value: "1"
-      - key: MAIL_USE_SSL
-        value: "0"
-      - key: MAIL_USERNAME
+      - key: MAILJET_API_KEY
         sync: false
-      - key: MAIL_PASSWORD
+      - key: MAILJET_SECRET_KEY
         sync: false
       - key: MAIL_DEFAULT_SENDER
         sync: false
+      - key: MAIL_SENDER_NAME
+        value: Revived Windows and Doors
       - key: DUPLICATE_LOOKBACK_DAYS
         value: "30"
       - key: SMS_WEBHOOK_URL
